@@ -1,0 +1,12 @@
+{
+  "name": "signal-to-action-tpm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Independent evidence-led technical program management prototype",
+  "scripts": {
+    "test": "node --test tests/engine.test.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

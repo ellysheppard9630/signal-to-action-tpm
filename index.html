@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Signal to Action — an independent demonstration of evidence-led, human-governed technical program management.">
+<title>Signal to Action | Evidence-led TPM</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="data.js"></script><script defer src="engine.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="wordmark" href="#portfolio" data-view="portfolio" aria-label="Signal to Action home">
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>signal<span class="wordmark-to">to</span>action<span class="wordmark-tpm">Technical program management</span></span>
+    </a>
+    <div class="workspace-label">WORKSPACE</div>
+    <div class="workspace">
+      <div class="workspace-monogram">BP</div><div><strong>Business platform</strong><small>Portfolio demo</small></div>
+    </div>
+    <nav aria-label="Main navigation">
+      <button class="nav-button active" data-view="portfolio"><span aria-hidden="true">▦</span>Portfolio</button>
+      <button class="nav-button" data-view="dependencies"><span aria-hidden="true">⌘</span>Dependencies</button>
+      <button class="nav-button" data-view="decision"><span aria-hidden="true">◇</span>Decision studio<span id="attention-count" class="nav-count">3</span></button>
+      <button class="nav-button" data-view="evaluations"><span aria-hidden="true">✓</span>Evaluations</button>
+      <button class="nav-button" data-view="review"><span aria-hidden="true">≡</span>Review log</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="mode-label"><span class="mode-dot"></span> Simulated analysis</div>
+      <p>Deterministic rules, evidence-linked recommendations and human review.</p>
+      <button class="sidebar-link" data-view="about">About this prototype</button>
+      <div class="credit"><span class="credit-avatar">ES</span><div><strong>Elly Sheppard</strong><small>Independent portfolio concept</small></div></div>
+    </div>
+  </aside>
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="topbar-left"><button id="mobile-nav" class="mobile-nav" aria-label="Toggle navigation" aria-expanded="false">☰</button><span class="crumb">Business platform</span><span class="crumb-divider">/</span><strong id="view-crumb">Portfolio</strong></div>
+      <div class="topbar-right">
+        <label for="scenario">Demo scenario</label>
+        <div class="select-wrap"><select id="scenario" aria-label="Demo scenario"></select></div>
+        <span class="data-pill"><span></span>Synthetic data</span>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer class="main-footer">Independent concept by Elly Sheppard &nbsp;·&nbsp; All program names, people, dates and metrics are fictional. Not affiliated with Pinterest.</footer>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="evidence-dialog" aria-labelledby="dialog-title"><div id="evidence-content"></div></dialog>
+</body>
+</html>

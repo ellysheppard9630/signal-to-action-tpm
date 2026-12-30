@@ -1,0 +1,65 @@
+# Signal to Action
+
+An independent, AI-first technical program management concept for a fictional business-platform portfolio. It shows how to move from operational signals to evidence-grounded decisions while retaining human accountability.
+
+**Independent portfolio concept by Elly Sheppard, developed with AI-assisted prototyping.** Not affiliated with Pinterest, PDI, or their internal systems. Every program, owner, metric, date and evidence record is synthetic. Any future real-world use would require domain validation, access controls and an appropriately governed audit service.
+
+**[Launch the interactive demo](https://ellysheppard9630.github.io/signal-to-action-tpm/)** (available after GitHub Pages is enabled).
+
+## Run locally
+
+No external dependencies, API key or build step are required.
+
+- Extract this repository and open `docs/index.html` in a browser, or serve the folder using `python -m http.server 8080 --directory docs` and visit `http://localhost:8080`.
+- Run the automated engine tests with `npm test` (Node.js 18+).
+- The independent mock dataset uses a fixed fictional date: January 11, 2027. Forecast dates and outcome targets are fixture values, not results of statistical forecasting.
+
+## 90-second walkthrough
+
+1. Start on **Portfolio** in the Blocked measurement scenario. Five initiatives appear: three are blocked (one upstream quality gate plus two dependent programs), two are eligible for human review. Ten of twelve individual readiness checks pass.
+2. Open **Dependencies**. Select Measurement and inspect EV-501: a fictional 96.8% event match rate is below its required 99.0% quality threshold. Two programs share that upstream gate.
+3. Open **Decision studio** for Advertiser integration. The stale capacity record and upstream blocker justify holding the launch. Click evidence references to inspect their team, timestamp and details. The unconditional advancement option is disabled.
+4. Expand **Model handoff & validation** near the bottom of the brief. Load and validate the prohibited example (rejected), then validate the valid example (accepted as advisory). Optionally copy the synthetic handoff into Claude and paste the structured JSON response back into the validator. No model is called by the application itself.
+5. Record a human decision with rationale and date. Inspect **Review log** and verify execution is not authorized. Export the local log if desired.
+6. Change the scenario to Missing evidence, Conflicting evidence or Resolved & refreshed. The engine recalculates readiness. Cleared criteria permit *human readiness review*, never automatic release.
+7. Visit **Evaluations** and rerun the 12 visible guardrail scenarios. The CLI additionally tests capacity, transitive dependencies, cycles, overdue milestones and invalid review records.
+
+## Design decisions
+
+Data and analysis are intentionally separate.
+
+- `docs/data.js` — synthetic source-of-truth fixture records and four scenario variants.
+- `docs/engine.js` — pure evidence freshness, conflict handling, readiness classification, dependency propagation, capacity and milestone signals, brief generation, structured candidate validation, human review validation and evaluation cases.
+- `docs/app.js` — interface, scenario switcher, evidence dialogs, model-ready prompt and candidate validator, local review log and export.
+- `docs/styles.css` — responsive original design.
+- `tests/engine.test.cjs` — automated Node.js engine tests.
+- `ARCHITECTURE.md` — design boundaries, evaluation and pilot measurement.
+- `docs/index.html` — entry point for direct static GitHub Pages hosting.
+
+### Model integration boundary
+
+The default mode is **simulated analysis** backed by deterministic rules. No language model, agent runtime, external tracker, or production API is called. The handoff enables optional model-assisted selection of a bounded option without trusting free-form model output. The independent validator allows only a known recommendation ID, a reference set covering the required evidence, and two explicit false safety flags. Validation does not establish that natural-language reasoning is correct, or measure model accuracy. It never commits a recommendation or authorizes release.
+
+The review log is browser-local and easily modified or cleared; it is not a tamper-proof, multi-user, or production-grade audit log. Production implementation would need tenant-aware identity, server-side validation and durable versioned evidence.
+
+## GitHub Pages
+
+1. Create a public repository named `signal-to-action-tpm` and upload the extracted files and folders to its root.
+2. Review the data and implementation before sharing publicly. Keep the disclaimer and do not add employer materials or secrets.
+3. In Settings → Pages, set Source to **Deploy from a branch**, branch to **main**, and folder to **/docs**. Save.
+4. The static site publishes straight from the source files in `docs/`. No external dependencies, API keys or custom GitHub Actions workflow are required.
+5. Once Pages reports a successful deployment, open the live demo link and verify the flow before sharing.
+
+This source export contains no Site identity, credentials, private environment configuration or PDI information.
+
+## Public problem-space references
+
+These inform the fictional scenario, not its data:
+
+- [Pinterest role: Director, Technical Program Management](https://www.pinterestcareers.com/jobs/7494656/director-technical-program-management/)
+- [Public announcement: business and discovery AI tools](https://newsroom.pinterest.com/news/cannes-2026/)
+- [Public announcement: visual search ads and performance tools](https://newsroom.pinterest.com/news/new-pinterest-visual-search-performance-ads/)
+
+## Future work
+
+Optional server-side model adapter, immutable evidence versions, role-based review authority, real tracker ingestion, forecast calibration against actual outcomes, pilot measurement of decision latency and coordination effort. These are proposals, not claims of implemented features.
