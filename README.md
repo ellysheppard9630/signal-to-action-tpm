@@ -10,7 +10,7 @@ An independent, AI-first technical program management concept for a fictional bu
 
 No external dependencies, API key or build step are required.
 
-- Extract this repository and open `docs/index.html` in a browser, or serve the folder using `python -m http.server 8080 --directory docs` and visit `http://localhost:8080`.
+- Extract this repository and open `index.html` in a browser, or serve the folder using `python -m http.server 8080 --directory .` and visit `http://localhost:8080`.
 - Run the automated engine tests with `npm test` (Node.js 18+).
 - The independent mock dataset uses a fixed fictional date: January 11, 2027. Forecast dates and outcome targets are fixture values, not results of statistical forecasting.
 
@@ -28,13 +28,13 @@ No external dependencies, API key or build step are required.
 
 Data and analysis are intentionally separate.
 
-- `docs/data.js` — synthetic source-of-truth fixture records and four scenario variants.
-- `docs/engine.js` — pure evidence freshness, conflict handling, readiness classification, dependency propagation, capacity and milestone signals, brief generation, structured candidate validation, human review validation and evaluation cases.
-- `docs/app.js` — interface, scenario switcher, evidence dialogs, model-ready prompt and candidate validator, local review log and export.
-- `docs/styles.css` — responsive original design.
-- `tests/engine.test.cjs` — automated Node.js engine tests.
+- `data.js` — synthetic source-of-truth fixture records and four scenario variants.
+- `engine.js` — pure evidence freshness, conflict handling, readiness classification, dependency propagation, capacity and milestone signals, brief generation, structured candidate validation, human review validation and evaluation cases.
+- `app.js` — interface, scenario switcher, evidence dialogs, model-ready prompt and candidate validator, local review log and export.
+- `styles.css` — responsive original design.
+- `engine.test.cjs` — automated Node.js engine tests.
 - `ARCHITECTURE.md` — design boundaries, evaluation and pilot measurement.
-- `docs/index.html` — entry point for direct static GitHub Pages hosting.
+- `index.html` — entry point for direct static GitHub Pages hosting.
 
 ### Model integration boundary
 
@@ -46,8 +46,8 @@ The review log is browser-local and easily modified or cleared; it is not a tamp
 
 1. Create a public repository named `signal-to-action-tpm` and upload the extracted files and folders to its root.
 2. Review the data and implementation before sharing publicly. Keep the disclaimer and do not add employer materials or secrets.
-3. In Settings → Pages, set Source to **Deploy from a branch**, branch to **main**, and folder to **/docs**. Save.
-4. The static site publishes straight from the source files in `docs/`. No external dependencies, API keys or custom GitHub Actions workflow are required.
+3. In Settings → Pages, set Source to **Deploy from a branch**, branch to **main**, and folder to **/(root)**. Save.
+4. The static site publishes straight from the source files in the repository root. The included empty `.nojekyll` file bypasses Jekyll. No external dependencies, API keys or custom GitHub Actions workflow are required.
 5. Once Pages reports a successful deployment, open the live demo link and verify the flow before sharing.
 
 This source export contains no Site identity, credentials, private environment configuration or PDI information.

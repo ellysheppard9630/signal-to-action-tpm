@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const D=require('../docs/data.js'),E=require('../docs/engine.js');
+const D=require('./data.js'),E=require('./engine.js');
 for(const result of E.evaluations(D.scenario)) test(result.name,()=>assert.equal(result.passed,true,result.observed));
 test('No automatic execution on valid decision',()=>{
  const a=E.analyze(D.scenario());

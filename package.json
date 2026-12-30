@@ -4,7 +4,7 @@
   "private": true,
   "description": "Independent evidence-led technical program management prototype",
   "scripts": {
-    "test": "node --test tests/engine.test.cjs"
+    "test": "node --test engine.test.cjs"
   },
   "engines": {
     "node": ">=18"
