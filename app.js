@@ -2,8 +2,8 @@
 'use strict';
 const D=window.SignalData,E=window.SignalEngine;
 const main=document.getElementById('main'), scenarioSelect=document.getElementById('scenario'), dialog=document.getElementById('evidence-dialog');
-const names={portfolio:'Portfolio',dependencies:'Dependencies',decision:'Decision studio',evaluations:'Evaluations',review:'Review log',about:'About'};
-const state={view:'portfolio',scenario:'baseline',selected:'integration',dependency:'measurement',filter:'all',evalResults:null,reviews:[],storageAvailable:true};
+const names={portfolio:'Portfolio',dependencies:'Dependencies',decision:'Decision studio',compare:'Compare scenarios',evaluations:'Evaluations',review:'Review log',about:'About'};
+const state={view:'portfolio',scenario:'baseline',selected:'integration',compareLeft:'baseline',compareRight:'cleared',compareProgram:'integration',dependency:'measurement',filter:'all',evalResults:null,reviews:[],storageAvailable:true};
 const STORAGE='signal-to-action-review-log-v1';
 try{const v=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(Array.isArray(v))state.reviews=v.filter(r=>r&&typeof r.id==='string');}catch(e){state.storageAvailable=false;}
 const esc=(s='')=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -90,6 +90,40 @@ function decision(a){
   '<div class="field"><label for="reviewer">Reviewer</label><input id="reviewer" name="reviewer" type="text" value="Portfolio reviewer" required maxlength="100"></div><div class="field"><label for="rationale">Decision rationale</label><textarea id="rationale" name="rationale" required minlength="12" maxlength="1200" placeholder="Explain the decision, evidence and next action."></textarea></div><div class="field"><label for="checkpoint">Next checkpoint</label><input id="checkpoint" name="checkpoint" type="date" required min="'+a.asOf.slice(0,10)+'" value="'+esc(b.checkpoint)+'"></div>'+
   '<div class="form-note">Recording a decision is local to this demo. It never changes a real program, authorizes a live release, or calls a production system.</div><div id="form-error" class="error-box" role="alert" hidden></div><button type="submit" class="primary">Record decision</button>'+(latest?'<div class="latest-review"><strong>Last recorded: '+esc(latest.decision)+'</strong><div>Checkpoint '+dateFmt(latest.checkpoint)+' · <button type="button" class="text-button" data-view="review">View review log</button></div></div>':'')+'</form></section></div>';
 }
+function compare(){
+  const left=E.analyze(D.scenario(state.compareLeft)),right=E.analyze(D.scenario(state.compareRight)),c=E.compareScenarios(left,right);
+  const scenarioName=id=>D.scenarios.find(s=>s.id===id)?.name||id;
+  const scenarioDescription=id=>D.scenarios.find(s=>s.id===id)?.description||'';
+  const options=id=>D.scenarios.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===id?'selected':'')+'>'+esc(s.name)+'</option>').join('');
+  const selected=c.rows.find(r=>r.id===state.compareProgram)||c.rows[0];
+  const transitionLabels={'less-restrictive':'Less restrictive','more-restrictive':'More restrictive',unchanged:'Same gate','not-comparable':'Not comparable'};
+  const transitionChip=t=>chip(t==='less-restrictive'?'pass':t==='more-restrictive'?'fail':'neutral',transitionLabels[t]);
+  const delta=n=>n>0?'+'+n:String(n);
+  const summaryMetrics=[['blocked','Blocked initiatives'],['needsEvidence','Needs evidence'],['eligible','Eligible for review'],['passedChecks','Passing checks']];
+  const selector=(side,id)=>'<div class="comparison-selector"><label for="compare-'+side+'">'+(side==='left'?'Left scenario':'Right scenario')+'</label><select id="compare-'+side+'">'+options(id)+'</select><p>'+esc(scenarioDescription(id))+'</p></div>';
+  const riskLabels={blocked:'Blocks gate',review:'Needs resolution',eligible:'No gate issue',advisory:'Schedule warning'};
+  const riskChip=s=>chip(s==='advisory'?'review':s,riskLabels[s]);
+  const riskRows=(rows,a)=>rows.map(r=>'<li><div class="compare-risk-row"><strong>'+esc(r.label)+'</strong>'+riskChip(r.state)+'</div>'+(r.path.length?'<small class="risk-path">'+esc(r.path.map(id=>a.byId[id]?.name||id).join(' → '))+'</small>':'')+'<p>'+esc(r.detail)+'</p>'+(r.evidenceIds.length?buttons(r.evidenceIds,a,a.scenario):'')+'</li>').join('');
+  const detail=(p,a,side)=>{
+    if(!p)return '<article class="panel compare-detail" data-compare-side="'+side+'"><h3>'+esc(scenarioName(a.scenario))+'</h3><p>Initiative not present in this scenario.</p></article>';
+    return '<article class="panel compare-detail" data-compare-side="'+side+'"><header><span class="mode">'+(side==='left'?'LEFT':'RIGHT')+'</span><h3>'+esc(scenarioName(a.scenario))+'</h3>'+chip(p.state)+'</header>'+
+    '<div class="compare-recommendation"><small>Advisory recommendation</small><strong>'+esc(p.recommendation)+'</strong><p>'+esc(p.statement)+'</p></div>'+
+    '<dl class="compare-facts"><div><dt>'+esc(p.metric.label)+'</dt><dd>'+esc(p.metric.current)+' <small>Target '+esc(p.metric.target)+'</small></dd></div><div><dt>Milestone forecast</dt><dd>'+esc(fmtRange(p.milestone.forecast))+'<small>Plan '+esc(dateFmt(p.milestone.date))+'</small></dd></div><div><dt>Capacity (person-weeks)</dt><dd>'+esc(p.capacity.available)+' available / '+esc(p.capacity.planned)+' planned</dd></div></dl>'+
+    '<h4>Risk drivers</h4><div class="compare-risk-groups">'+p.risk.groups.map(g=>'<details class="risk-group" '+(g.state!=='eligible'?'open':'')+'><summary><strong>'+esc(g.label)+'</strong>'+riskChip(g.state)+'</summary><ul>'+riskRows(g.rows,a)+'</ul></details>').join('')+'</div>'+
+    '<h4>Inherited risk drivers</h4>'+(p.risk.inherited.length?'<ul class="compare-inherited">'+riskRows(p.risk.inherited,a)+'</ul>':'<p class="sub">No unresolved upstream drivers in this scenario.</p>')+
+    '<h4>Downstream dependencies</h4><p class="sub">'+(p.risk.downstreamIds.length?esc(p.risk.downstreamIds.map(id=>a.byId[id]?.name||id).join('; ')):'None in this fixture.')+'</p></article>';
+  };
+  const checkCell=(check,a)=>check?chip(check.state)+'<p>'+esc(check.reason)+'</p>'+buttons(check.evidenceIds,a,a.scenario):'<span class="sub">Not present</span>';
+  const changes={'state-changed':'State changed','evidence-changed':'Evidence updated',unchanged:'Unchanged','not-comparable':'Not comparable'};
+  return intro('Scenario comparison','Compare two independent synthetic snapshots without changing the active decision or recording a review.')+
+    '<section class="panel comparison-controls"><div class="comparison-selectors">'+selector('left',state.compareLeft)+selector('right',state.compareRight)+'</div><div class="compare-controls-bottom"><span class="sub">Demo as of '+esc(dateFmt(left.asOf,true))+(left.asOf!==right.asOf?' / '+esc(dateFmt(right.asOf,true)):'')+' · Changes are right minus left.</span><button type="button" class="secondary small" data-compare-swap>Swap scenarios</button></div>'+(state.compareLeft===state.compareRight?'<p class="compare-same" role="status">Both sides use the same scenario. No scenario differences are expected.</p>':'')+'</section>'+
+    '<section class="comparison-metrics" aria-label="Portfolio comparison metrics">'+summaryMetrics.map(([key,label])=>'<article class="panel compare-metric" data-compare-metric="'+key+'"><h3>'+label+'</h3><div class="compare-numbers"><div><small>Left</small><strong data-side="left">'+c.left[key]+(key==='passedChecks'?' / '+c.left.totalChecks:'')+'</strong></div><span aria-hidden="true">→</span><div><small>Right</small><strong data-side="right">'+c.right[key]+(key==='passedChecks'?' / '+c.right.totalChecks:'')+'</strong></div></div><span class="compare-delta" data-side="delta">'+delta(c.delta[key])+' change</span></article>').join('')+'</section>'+
+    '<section class="panel comparison-portfolio"><div class="panel-title-row"><div><h2>Initiative transitions</h2><p>'+c.lessRestrictive+' less restrictive · '+c.moreRestrictive+' more restrictive · '+c.unchanged+' same gate'+(c.notComparable?' · '+c.notComparable+' not comparable':'')+'</p></div></div><div class="table-wrap comparison-table"><table><thead><tr><th scope="col">Initiative</th><th scope="col">Left readiness</th><th scope="col">Right readiness</th><th scope="col">Gate change</th></tr></thead><tbody>'+c.rows.map(r=>'<tr data-compare-row="'+esc(r.id)+'"><th scope="row">'+esc(r.name)+'</th><td>'+(r.left?chip(r.left.state):'Not present')+'</td><td>'+(r.right?chip(r.right.state):'Not present')+'</td><td>'+transitionChip(r.transition)+'</td></tr>').join('')+'</tbody></table></div></section>'+
+    '<section class="panel compare-initiative"><div class="panel-title-row"><div><h2>Initiative details</h2><p>Inspect the recommendations, risks and evidence behind each scenario.</p></div></div><label for="compare-program">Compare initiative</label><select id="compare-program">'+c.rows.map(r=>'<option value="'+esc(r.id)+'" '+(r.id===selected.id?'selected':'')+'>'+esc(r.name)+'</option>').join('')+'</select></section>'+
+    '<div class="comparison-details" aria-label="Scenario initiative details">'+detail(selected.left,left,'left')+detail(selected.right,right,'right')+'</div>'+
+    '<section class="panel compare-checks"><div class="panel-title-row"><div><h2>Evidence check comparison</h2><p>Matched by check ID. A changed source may leave the gate unchanged.</p></div></div><div class="table-wrap comparison-table"><table><thead><tr><th scope="col">Required check</th><th scope="col">Left evidence</th><th scope="col">Right evidence</th><th scope="col">Change</th></tr></thead><tbody>'+selected.checks.map(r=>'<tr data-compare-check="'+esc(r.id)+'"><th scope="row">'+esc(r.label)+'</th><td>'+checkCell(r.left,left)+'</td><td>'+checkCell(r.right,right)+'</td><td>'+chip('neutral',changes[r.change])+'</td></tr>').join('')+'</tbody></table></div></section>'+
+    '<p class="comparison-note">A less restrictive gate is not a release authorization or predicted business outcome. The comparison is advisory, uses fictional evidence only, and never records a human decision.</p>';
+}
 function evaluations(a){
   const results=state.evalResults||E.evaluations(D.scenario),pass=results.filter(r=>r.passed).length;
   return intro('Evaluation lab','Verify the rules on adversarial and incomplete synthetic inputs.','<button class="primary" data-run-evals>Run evaluation suite</button>')+
@@ -108,12 +142,20 @@ function about(){
 }
 function render(){
   const a=analysis();
-  const renderers={portfolio,dependencies,decision,evaluations,review,about};
+  const renderers={portfolio,dependencies,decision,compare,evaluations,review,about};
   main.innerHTML=renderers[state.view](a);
   document.getElementById('view-crumb').textContent=names[state.view];
   document.getElementById('attention-count').textContent=a.attention.length;
   document.querySelectorAll('.nav-button').forEach(b=>{const active=b.dataset.view===state.view;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   scenarioSelect.value=state.scenario;
+  document.body.classList.toggle('comparing-scenarios',state.view==='compare');
+  if(state.view==='compare'){
+    for(const [id,key] of [['compare-left','compareLeft'],['compare-right','compareRight'],['compare-program','compareProgram']]){
+      const control=document.getElementById(id);
+      control.addEventListener('change',()=>{state[key]=control.value;render();document.getElementById(id).focus();});
+    }
+  }
+
   if(state.view==='about' && location.protocol!=='file:'){fetch('signal-to-action-tpm.zip',{method:'HEAD'}).then(r=>{const link=document.getElementById('bundle-link'),info=document.getElementById('bundle-info');if(link&&info&&r.ok&&(r.headers.get('content-type')||'').includes('zip')){link.hidden=false;info.hidden=true;}}).catch(()=>{});}
   const form=document.getElementById('review-form');
   if(form){
@@ -132,8 +174,9 @@ function showEvidence(id,scenario){
   dialog.showModal();
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-view],[data-open-program],[data-select-program],[data-filter],[data-dependency],[data-evidence],[data-run-evals],[data-export],[data-clear],[data-close-dialog],[data-copy-handoff],[data-candidate-example],[data-validate-candidate]');
+  const b=e.target.closest('[data-view],[data-open-program],[data-select-program],[data-filter],[data-dependency],[data-evidence],[data-run-evals],[data-export],[data-clear],[data-close-dialog],[data-copy-handoff],[data-candidate-example],[data-validate-candidate],[data-compare-swap]');
   if(!b)return;
+  if(b.hasAttribute('data-compare-swap')){[state.compareLeft,state.compareRight]=[state.compareRight,state.compareLeft];render();document.querySelector('[data-compare-swap]').focus();return;}
   if(b.dataset.view){e.preventDefault();navTo(b.dataset.view);return;}
   if(b.dataset.openProgram){openProgram(b.dataset.openProgram);return;}
   if(b.dataset.selectProgram){state.selected=b.dataset.selectProgram;render();return;}

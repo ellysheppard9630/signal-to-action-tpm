@@ -41,3 +41,52 @@ dialog{border:1px solid #dbd3da;border-radius:15px;padding:0;max-width:min(530px
 .risk-impact{margin:12px 0 8px;font-size:13px}
 .risk-impact p{font-size:12px}
 @media(max-width:480px){.risk-group summary{flex-wrap:wrap}.risk-heading .chip{max-width:100%}}
+
+/* Scenario comparison — independent snapshots, same decision and evidence design system. */
+.comparing-scenarios .topbar-right>label,.comparing-scenarios .topbar-right>.select-wrap{display:none}
+.comparison-controls{padding:18px 22px;margin-bottom:16px}
+.comparison-selectors,.comparison-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.comparison-selector label,.compare-initiative label{display:block;font-size:12px;font-weight:750;color:var(--muted);margin-bottom:5px}
+.comparison-selector select,.compare-initiative select{width:100%;padding:10px 12px;border:1px solid #d9d2d9;border-radius:8px;background:var(--panel);color:var(--ink)}
+.comparison-selector p{font-size:12px;color:var(--muted);margin:8px 0 0}
+.compare-controls-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:13px}
+.compare-same{background:var(--canvas);padding:9px 12px;border-radius:8px;color:var(--muted);font-size:13px;margin:12px 0 0}
+.comparison-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.compare-metric{padding:14px;min-width:0}
+.compare-metric h3{margin:0 0 12px;font-size:13px;font-weight:700}
+.compare-numbers{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:15px;color:var(--muted)}
+.compare-numbers div{min-width:0}
+.compare-numbers small{display:block;font-size:11px}
+.compare-numbers strong{display:block;color:var(--ink);font-size:clamp(18px,2.1vw,27px);line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
+.compare-delta{display:block;margin-top:10px;font-size:12px;font-weight:700;color:var(--muted)}
+.comparison-portfolio,.compare-checks,.compare-initiative{margin-bottom:16px;min-width:0}
+.comparison-table{overflow-x:auto}
+.comparison-table table{width:100%;min-width:520px}
+.comparison-table th[scope="row"]{text-align:left;text-transform:none;letter-spacing:0;font-weight:650;color:var(--ink);font-size:13px;padding:13px 14px;max-width:190px}
+.comparison-table td{vertical-align:top}
+.compare-checks td p{font-size:12px;color:var(--muted);margin:5px 0}
+.compare-checks td{min-width:150px}
+.compare-checks td:last-child{min-width:110px}
+.compare-initiative>label,.compare-initiative>select{margin-left:20px}
+.compare-initiative>select{width:calc(100% - 40px);max-width:490px;margin-bottom:18px}
+.comparison-details{margin-bottom:16px;align-items:start}
+.compare-detail{padding:18px 20px;min-width:0}
+.compare-detail header{border-bottom:1px solid var(--line);padding-bottom:12px}
+.compare-detail header h3{font-size:20px;margin:5px 0 7px;line-height:1.25}
+.compare-detail h4{margin:17px 0 8px;font-size:14px}
+.compare-recommendation{margin:14px 0;background:var(--canvas);border-radius:8px;padding:12px}
+.compare-recommendation small{display:block;color:var(--muted);font-size:11px;font-weight:700}
+.compare-recommendation strong{display:block;margin:4px 0;font-size:16px}
+.compare-recommendation p,.compare-risk-groups p,.compare-inherited p{font-size:12px;color:var(--muted);margin:6px 0}
+.compare-facts{margin:0;display:grid;gap:9px}
+.compare-facts div{border-bottom:1px solid var(--line);padding-bottom:8px}
+.compare-facts dt{font-size:12px;color:var(--muted)}
+.compare-facts dd{font-weight:700;margin:3px 0 0}
+.compare-facts dd small{font-weight:400;color:var(--muted);display:block}
+.compare-risk-groups{display:grid;gap:7px}
+.compare-risk-groups ul,.compare-inherited{list-style:none;padding:0;margin:0}
+.compare-risk-groups li,.compare-inherited li{border-top:1px solid var(--line);padding:9px 11px;overflow-wrap:anywhere}
+.compare-risk-row{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px}
+.comparison-note{font-size:12px;color:var(--muted);margin:14px 0}
+@media(max-width:1100px){.comparison-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:660px){.comparison-selectors,.comparison-details{grid-template-columns:1fr}.comparison-controls,.compare-detail{padding:14px}.comparison-metrics{gap:9px}.compare-metric{padding:11px}.compare-metric h3{font-size:12px;min-height:30px}.compare-numbers strong{font-size:19px}}

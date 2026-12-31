@@ -89,3 +89,55 @@ test('Risk explanation traces transitive and unresolved dependencies safely',()=
  assert.notEqual(cr.state,'eligible');
  assert.throws(()=>E.riskBreakdown(a,'not-a-program'),/Unknown program/);
 });
+
+test('Scenario comparison calculates portfolio deltas and initiative gate transitions',()=>{
+ const left=E.analyze(D.scenario('baseline')),right=E.analyze(D.scenario('cleared'));
+ const c=E.compareScenarios(left,right);
+ assert.equal(c.left.blocked,3);assert.equal(c.right.blocked,0);assert.equal(c.delta.blocked,-3);
+ assert.equal(c.left.passedChecks,10);assert.equal(c.right.passedChecks,12);assert.equal(c.delta.passedChecks,2);
+ assert.equal(c.lessRestrictive,3);assert.equal(c.unchanged,2);assert.equal(c.moreRestrictive,0);
+ const row=c.rows.find(r=>r.id==='integration');
+ assert.equal(row.left.recommendation,'Hold the launch');assert.equal(row.right.recommendation,'Move to human readiness review');
+ assert.equal(row.left.options.find(o=>o.id==='next').allowed,false);assert.equal(row.right.options.find(o=>o.id==='next').allowed,true);
+ assert.equal(row.left.risk.inherited[0].evidenceIds.includes('EV-501'),true);
+ assert.equal(row.right.risk.inherited.length,0);
+});
+test('Scenario comparison is read-only, deterministic, and reverses signed deltas',()=>{
+ const a=E.analyze(D.scenario('baseline')),b=E.analyze(D.scenario('cleared'));
+ const snapshot=JSON.stringify([a,b]),forward=E.compareScenarios(a,b),reverse=E.compareScenarios(b,a);
+ assert.equal(reverse.delta.blocked,3);assert.equal(reverse.moreRestrictive,3);
+ assert.equal(reverse.rows.find(r=>r.id==='integration').transition,'more-restrictive');
+ assert.deepEqual(E.compareScenarios(a,b),forward);
+ assert.equal(JSON.stringify([a,b]),snapshot);
+ for(const l of D.scenarios)for(const r of D.scenarios){
+  const x=E.analyze(D.scenario(l.id)),y=E.analyze(D.scenario(r.id)),c=E.compareScenarios(x,y);
+  assert.equal(c.rows.length,5);
+  assert.equal(c.lessRestrictive+c.moreRestrictive+c.unchanged+c.notComparable,5);
+  assert.equal(c.delta.eligible,y.eligible-x.eligible);
+  assert.ok(c.rows.every(row=>row.left.state===x.byId[row.id].state&&row.right.state===y.byId[row.id].state));
+ }
+ const same=E.compareScenarios(a,a);
+ assert.ok(Object.values(same.delta).every(v=>v===0));
+ assert.equal(same.unchanged,5);assert.ok(same.rows.every(r=>r.checks.every(x=>x.change==='unchanged')));
+});
+test('Same gate can conceal different evidence states and evidence updates',()=>{
+ const missing=E.analyze(D.scenario('missing')),conflict=E.analyze(D.scenario('conflict'));
+ const c=E.compareScenarios(missing,conflict),m=c.rows.find(r=>r.id==='measurement');
+ assert.equal(m.transition,'unchanged');assert.equal(m.left.state,'review');assert.equal(m.right.state,'review');
+ const reconciliation=m.checks.find(x=>x.id==='M1');
+ assert.equal(reconciliation.change,'state-changed');assert.equal(reconciliation.left.state,'missing');assert.equal(reconciliation.right.state,'conflict');
+ assert.deepEqual(reconciliation.left.missingIds,['EV-501']);
+ assert.ok(reconciliation.right.evidenceIds.includes('EV-504'));
+ const revised=D.scenario('baseline');
+ revised.evidence.find(e=>e.id==='EV-101').detail='Updated synthetic evaluation notes.';
+ const changed=E.compareScenarios(E.analyze(D.scenario('baseline')),E.analyze(revised));
+ assert.equal(changed.rows.find(r=>r.id==='assistant').checks.find(x=>x.id==='A1').change,'evidence-changed');
+});
+test('Scenario comparison joins by stable IDs and marks missing initiatives not comparable',()=>{
+ const a=E.analyze(D.scenario('baseline')),d=D.scenario('baseline');
+ d.programs=d.programs.filter(p=>p.id!=='assistant').reverse();
+ const c=E.compareScenarios(a,E.analyze(d));
+ assert.equal(c.notComparable,1);assert.equal(c.rows.find(r=>r.id==='assistant').right,null);
+ assert.equal(c.rows.find(r=>r.id==='measurement').transition,'unchanged');
+ assert.equal(c.rows.find(r=>r.id==='assistant').checks[0].change,'not-comparable');
+});
