@@ -192,7 +192,7 @@ test('human review persists with synthetic evidence and never authorizes executi
     const rationale = 'QA synthetic review: hold until attribution evidence is verified.';
     await page.getByLabel('Reviewer', { exact: true }).fill('QA reviewer');
     await page.getByLabel('Decision rationale').fill(rationale);
-    await page.getByLabel('Next checkpoint').fill('2027-01-15');
+    await page.locator('input#checkpoint').fill('2027-01-15');
     await page.getByRole('button', { name: 'Record decision', exact: true }).click();
     await page.getByText('Last recorded: Hold the launch', { exact: true }).waitFor();
     const records = await readReviews(page);
