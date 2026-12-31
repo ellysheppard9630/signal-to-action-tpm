@@ -53,7 +53,7 @@ export async function handle(request,env,fetchModel=fetch){
     if(input.snapshotId!==s.snapshotId)return deny(409,'Frontend and briefing service snapshots differ. Refresh or redeploy both.');
     const quota=await env.GENERATION_LIMITER.limit({key:'all-live-generations'});
     if(!quota.success)return deny(429,'Live generation is busy. Try again in a minute.');
-    const model=env.OPENAI_MODEL||'gpt-5-mini';
+    const model=env.OPENAI_MODEL||'gpt-6.1-terra';
     const response=await fetchModel(PROVIDER_URL,{method:'POST',headers:{'Authorization':'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},
       body:JSON.stringify({model,store:false,instructions:B.prompt(s),input:JSON.stringify(s),max_output_tokens:1800,reasoning:{effort:'low'},text:{format:{type:'json_schema',name:'executive_briefing',strict:true,schema:B.schema}}}),
       signal:AbortSignal.timeout(50000)});

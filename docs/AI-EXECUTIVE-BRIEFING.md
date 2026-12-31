@@ -27,7 +27,7 @@ The update assumes the Scenario Comparison changes are present at the repository
 ### OpenAI
 1. Create a dedicated project in https://platform.openai.com/ and a project API key, with access to the Responses endpoint/model.
 2. Configure project usage alerts and restricted project limits. API usage is billed separately from ChatGPT. Budget alerts are not guaranteed hard spending caps. Do not share the key in chat, frontend code, commits or screenshots.
-3. The example uses GPT-5 mini via the Responses API with strict structured output, low reasoning effort, a bounded output length and store:false. Provider processing/retention policies still apply.
+3. The example uses GPT-6.1 Terra via the Responses API with strict structured output, low reasoning effort, a bounded output length and store:false. Provider processing/retention policies still apply.
 
 ### Cloudflare Worker
 Use a personal Cloudflare account. Confirm the Worker name and Wrangler version before deployment. The rate-limit binding requires Wrangler >=4.36.0. The Worker is initially fail-closed until both secrets are provisioned.
@@ -82,7 +82,7 @@ Checklist: engine tests pass; AI guardrail tests pass; browser CI passes; no sec
 ## Official documentation
 - OpenAI quickstart: https://developers.openai.com/api/docs/quickstart
 - Structured outputs: https://developers.openai.com/api/docs/guides/structured-outputs
-- Model: https://developers.openai.com/api/docs/models/gpt-5-mini
+- Model: https://developers.openai.com/api/docs/models/gpt-6.1-terra
 - Cloudflare secrets: https://developers.cloudflare.com/workers/configuration/secrets/
 - Cloudflare rate limits: https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
 
