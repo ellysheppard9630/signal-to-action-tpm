@@ -15,6 +15,8 @@ const files = {
   'index.html': ['index.html', 'text/html; charset=utf-8'],
   'data.js': ['data.js', 'text/javascript; charset=utf-8'],
   'engine.js': ['engine.js', 'text/javascript; charset=utf-8'],
+  'briefing.js': ['briefing.js', 'text/javascript; charset=utf-8'],
+  'briefing-config.js': ['briefing-config.js', 'text/javascript; charset=utf-8'],
   'app.js': ['app.js', 'text/javascript; charset=utf-8'],
   'styles.css': ['styles.css', 'text/css; charset=utf-8']
 };
@@ -333,4 +335,78 @@ test('scenario comparison preserves decision context and distinguishes missing f
     assert.equal(await page.getByLabel('Demo scenario').inputValue(),'conflict');
     await checkRecommendation(page,'Request additional evidence',true);
   },true);
+});
+
+const D=require('../data.js'),E=require('../engine.js'),B=require('../briefing.js');
+const mockURL='https://briefing.example.test/api/briefing';
+const fixture=(id)=>B.snapshot(E.analyze(D.scenario(id)),E);
+const mockBriefing=(id)=>{const s=fixture(id);return {mode:'live',scenario:id,snapshotId:s.snapshotId,model:'mock-model-test',generatedAt:'2027-01-11T16:00:00Z',briefing:B.demo(s)};};
+async function mockConfig(page){
+ await page.route('**/briefing-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.SignalBriefingConfig={endpoint:'+JSON.stringify(mockURL)+'};'}));
+ await page.reload();
+}
+async function runLive(page){
+ await page.getByLabel('Live briefing access code').fill('test-access-code-never-stored');
+ await page.getByRole('button',{name:'Generate AI briefing'}).click();
+}
+test('public briefing is explicitly deterministic, scoped to scenario, and never changes decision log', {timeout:45000},async()=>{
+await session(async page=>{
+  await page.route('**/briefing-config.js', route =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: "window.SignalBriefingConfig = Object.freeze({endpoint: ''});"
+    })
+  );
+  await page.reload();
+  await nav(page,'briefing').click();
+  await page.getByRole('heading',{name:'Executive briefing',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Generate AI briefing'}).isDisabled(),true);
+  assert.match(await page.locator('.ai-control').innerText(),/LOCAL DEMO/);
+  assert.equal(await page.locator('.ai-priority').count(),3);
+  await page.locator('.ai-priority').first().getByRole('button',{name:'EV-501',exact:true}).click();
+  assert.match(await page.locator('dialog').innerText(),/96.8%/);
+  await page.getByRole('button',{name:'Close evidence'}).click();
+  await chooseScenario(page,'missing');
+  assert.match(await page.locator('.ai-priority').first().innerText(),/EV-501 missing/);
+  await chooseScenario(page,'cleared');
+  assert.equal(await page.locator('.ai-priority .chip.eligible').count(),3);
+  assert.equal(await page.evaluate(k=>localStorage.getItem(k),storageKey),null);
+ });
+});
+test('mocked live model renders real response envelope as live; escape text, verify citations and do not persist access code',{timeout:45000},async()=>{
+ await session(async page=>{
+  await mockConfig(page);
+  await page.route(mockURL,async route=>{
+   const req=route.request();
+   const cors={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'POST,OPTIONS'};
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+   const input=req.postDataJSON();
+   assert.deepEqual(input,{scenario:'baseline',snapshotId:fixture('baseline').snapshotId});
+   assert.equal(req.headers().authorization,'Bearer test-access-code-never-stored');
+   const data=mockBriefing('baseline');data.briefing.priorities[0].interpretation='Interpretation <img src=x onerror=alert(1)> safely rendered.';
+   return route.fulfill({json:data,headers:cors});
+  });
+  await nav(page,'briefing').click();await runLive(page);
+  await page.getByText('LIVE AI · VALIDATED',{exact:true}).waitFor();
+  assert.match(await page.locator('.ai-priority').first().innerText(),/<img src=x/);
+  assert.equal(await page.locator('.ai-priority img').count(),0);
+  assert.equal(await page.getByLabel('Live briefing access code').inputValue(),'');
+  assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)+JSON.stringify(sessionStorage)),'{}{}');
+  await chooseScenario(page,'cleared');await page.getByText('LOCAL DEMO · NO MODEL CALL',{exact:true}).waitFor();
+ });
+});
+test('mocked invalid output falls back to local demo; mobile cards do not overflow',{timeout:45000},async()=>{
+ await session(async page=>{
+  await mockConfig(page);
+  await page.route(mockURL,async route=>{
+   const cors={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'POST,OPTIONS'};
+   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+   const data=mockBriefing('baseline');data.briefing.priorities[0].factIds=['FAKE'];
+   return route.fulfill({json:data,headers:cors});
+  });
+  await page.getByRole('button',{name:'Toggle navigation'}).click();await nav(page,'briefing').click();await runLive(page);
+  await page.getByRole('alert').filter({hasText:'failed local validation'}).waitFor();
+  assert.match(await page.locator('.ai-control').innerText(),/LOCAL DEMO/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+ },true);
 });

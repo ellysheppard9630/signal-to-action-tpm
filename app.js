@@ -1,9 +1,10 @@
 (function(){
 'use strict';
-const D=window.SignalData,E=window.SignalEngine;
+const D=window.SignalData,E=window.SignalEngine,B=window.SignalBriefing;
 const main=document.getElementById('main'), scenarioSelect=document.getElementById('scenario'), dialog=document.getElementById('evidence-dialog');
-const names={portfolio:'Portfolio',dependencies:'Dependencies',decision:'Decision studio',compare:'Compare scenarios',evaluations:'Evaluations',review:'Review log',about:'About'};
+const names={portfolio:'Portfolio',briefing:'Executive briefing',dependencies:'Dependencies',decision:'Decision studio',compare:'Compare scenarios',evaluations:'Evaluations',review:'Review log',about:'About'};
 const state={view:'portfolio',scenario:'baseline',selected:'integration',compareLeft:'baseline',compareRight:'cleared',compareProgram:'integration',dependency:'measurement',filter:'all',evalResults:null,reviews:[],storageAvailable:true};
+const briefingState={live:null,pending:null,error:''};
 const STORAGE='signal-to-action-review-log-v1';
 try{const v=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(Array.isArray(v))state.reviews=v.filter(r=>r&&typeof r.id==='string');}catch(e){state.storageAvailable=false;}
 const esc=(s='')=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -18,6 +19,7 @@ const intro=(title,subtitle,extra='')=>'<div class="page-intro"><div><h1>'+esc(t
 const statusWord=p=>p.state==='blocked'?'A required criterion or dependency failed.':p.state==='review'?'Readiness cannot be established from current evidence.':'All supplied readiness checks pass; human review still required.';
 const icon=p=>'<span class="program-icon '+esc(p.color)+'">'+esc(initials(p))+'</span>';
 const navTo=(view,scroll=true)=>{
+  if(state.view==='briefing'&&view!=='briefing')cancelBriefing(false);
   state.view=names[view]?view:'portfolio';
   try{history.replaceState(null,'','#'+state.view);}catch(e){}
   render();
@@ -29,7 +31,7 @@ const notify=(msg)=>{const t=document.getElementById('toast');t.textContent=msg;
 const persist=()=>{try{localStorage.setItem(STORAGE,JSON.stringify(state.reviews));state.storageAvailable=true;}catch(e){state.storageAvailable=false;}};
 const analysis=()=>E.analyze(D.scenario(state.scenario));
 scenarioSelect.innerHTML=D.scenarios.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
-scenarioSelect.addEventListener('change',()=>{state.scenario=scenarioSelect.value;render();notify('Scenario changed. Readiness recalculated from the selected synthetic evidence.');});
+scenarioSelect.addEventListener('change',()=>{cancelBriefing();state.scenario=scenarioSelect.value;render();notify('Scenario changed. Readiness recalculated from the selected synthetic evidence.');});
 function portfolio(a){
   const m=a.byId.measurement,attention=a.attention.length;
   const active=m.state!=='eligible';
@@ -39,7 +41,7 @@ function portfolio(a){
   const filter=state.filter;
   const selected=a.items.filter(p=>filter==='all'||p.state===filter);
   return intro('Portfolio pulse','A weekly view of business outcomes, delivery signals and decisions.','<div class="date-display">Demo week of <strong>'+dateFmt(a.asOf,true)+'</strong></div>')+
-  '<section class="hero '+(!active?'healthy':'')+'"><div><div class="hero-kicker">'+chip(m.state)+'<span>EXECUTIVE ATTENTION</span></div><h2>'+title+'</h2><p>'+desc+'</p><div class="hero-actions"><button class="primary" data-open-program="integration">Review launch decision</button><button class="secondary" data-view="dependencies">Trace dependency</button></div></div><div class="hero-side"><span class="big">'+(active?m.downstreamIds.length:'0')+'</span><strong>'+ (active?'Downstream initiatives affected':'Downstream blockers')+'</strong><small>'+ (active?'Shared measurement dependency':'Criteria eligible, not automatically approved')+'</small></div></section>'+
+  '<section class="hero '+(!active?'healthy':'')+'"><div><div class="hero-kicker">'+chip(m.state)+'<span>EXECUTIVE ATTENTION</span></div><h2>'+title+'</h2><p>'+desc+'</p><div class="hero-actions"><button class="primary" data-open-program="integration">Review launch decision</button><button class="secondary" data-view="dependencies">Trace dependency</button><button class="secondary" data-view="briefing">Executive briefing</button></div></div><div class="hero-side"><span class="big">'+(active?m.downstreamIds.length:'0')+'</span><strong>'+ (active?'Downstream initiatives affected':'Downstream blockers')+'</strong><small>'+ (active?'Shared measurement dependency':'Criteria eligible, not automatically approved')+'</small></div></section>'+
   '<section class="metric-grid" aria-label="Portfolio metrics">'+
   '<div class="metric"><span class="metric-label">Strategic initiatives</span><span class="metric-value">'+a.items.length+'</span><small>Fictional business portfolio</small><div class="mini-bar">'+(blocked?'<i class="fill-red" style="width:'+blocked/a.items.length*100+'%"></i>':'')+(needs?'<i class="fill-amber" style="width:'+needs/a.items.length*100+'%"></i>':'')+(eligible?'<i style="width:'+eligible/a.items.length*100+'%"></i>':'')+'</div></div>'+
   '<div class="metric"><span class="metric-label">Blocked initiatives</span><span class="metric-value red">'+blocked+'</span><small>'+needs+' additional need evidence</small><div class="mini-bar"><i class="fill-red" style="width:'+blocked/a.items.length*100+'%"></i></div></div>'+
@@ -49,6 +51,61 @@ function portfolio(a){
   (selected.length?selected.map(p=>'<tr><td><div class="program-name">'+icon(p)+'<div><button class="program-link" data-open-program="'+p.id+'">'+esc(p.short)+'</button><span class="sub">'+esc(p.team)+'</span></div></div></td><td>'+chip(p.state)+'</td><td><span class="sub outcome-label">'+esc(p.metric.label)+'</span><div class="outcome-val">'+esc(p.metric.current)+'</div><span class="target-val">Target '+esc(p.metric.target)+'</span></td><td><span class="forecast-date">'+fmtRange(p.milestone.forecast)+'</span><span class="sub">Plan '+dateFmt(p.milestone.date)+'</span>'+(p.schedule.forecastStartsAfterPlan?'<span class="sub schedule-risk">Forecast starts late</span>':'')+'</td></tr>').join(''):'<tr><td colspan="4" style="padding:25px;color:var(--muted)">No initiatives in this state.</td></tr>')+'</tbody></table></div><div class="queue-footer"><small class="sub">Forecast ranges and targets are illustrative fixture values, not statistical predictions.</small></div></section>'+
   '<section class="panel"><div class="panel-title-row"><div><h2>Decision queue</h2><p>'+attention+' initiatives need attention</p></div><span class="chip neutral">'+attention+'</span></div><div class="queue">'+(attention?a.attention.map(p=>'<button class="queue-item" data-open-program="'+p.id+'"><div class="queue-row"><span class="queue-name">'+esc(p.short)+'</span>'+chip(p.state)+'</div><p>'+esc((p.issues.find(i=>i.kind==='dependency'&&p.state==='blocked')||p.issues[0])?.detail||statusWord(p))+'</p><div class="queue-meta"><span>Owner: '+esc(p.owner)+'</span><span>'+dateFmt(p.milestone.date)+'</span></div></button>').join(''):'<div style="padding:15px;color:var(--muted);font-size:14px">No unresolved readiness blockers in this scenario. Human readiness review is still required.</div>')+'</div><div class="queue-footer"><button class="text-button" data-view="decision">Open decision studio</button></div></section></div>'+
   '<section class="insight-strip" aria-label="Operating model"><div class="insight"><div>⌘</div><div><strong>Trace dependencies</strong><small>Propagate risks across workstreams</small></div></div><div class="insight"><div>◇</div><div><strong>Ground recommendations</strong><small>Every brief references evidence</small></div></div><div class="insight"><div>✓</div><div><strong>Retain accountability</strong><small>Humans record the decision</small></div></div></section>';
+}
+// AI is an advisory presentation layer; it cannot mutate the engine or review log.
+function cancelBriefing(clear=true){
+  if(briefingState.pending)briefingState.pending.abort();
+  briefingState.pending=null;briefingState.error='';if(clear)briefingState.live=null;
+}
+function briefingEndpoint(){
+  try{
+    const url=new URL(window.SignalBriefingConfig?.endpoint||'');
+    return url.protocol==='https:'&&url.pathname==='/api/briefing'&&!url.username&&!url.password&&!url.search&&!url.hash?url.href:'';
+  }catch{return '';}
+}
+function executiveBriefing(a){
+  const s=B.snapshot(a,E),active=briefingState.live?.snapshotId===s.snapshotId?briefingState.live:null;
+  const pending=!!briefingState.pending,endpoint=briefingEndpoint(),result=active?active.briefing:B.demo(s);
+  const priorities=result.priorities.map((row,i)=>{
+    const p=s.programs.find(x=>x.id===row.programId);
+    return '<article class="panel ai-priority"><header><span class="ai-order">'+(i+1)+'</span><div><h3>'+esc(p.name)+'</h3>'+chip(p.state)+'</div></header>'+
+      '<div class="ai-interpretation"><small>'+ (active?'AI interpretation · verify against sources':'Rule-based interpretation')+'</small><p>'+esc(row.interpretation)+'</p></div>'+
+      '<h4>Supporting signals</h4><ul class="ai-facts">'+row.factIds.map(id=>{const f=p.facts.find(x=>x.id===id);return '<li><p>'+esc(f.detail)+'</p>'+buttons(f.evidenceIds,a,s.scenario)+'</li>';}).join('')+'</ul>'+
+      '<div class="ai-action"><small>Engine-derived next step</small><strong>'+esc(p.action)+'</strong><p>'+esc(p.owner)+' · Checkpoint '+esc(dateFmt(p.checkpoint,true))+'</p><button class="text-button" data-open-program="'+esc(p.id)+'">Inspect decision brief</button></div></article>';
+  }).join('');
+  return intro('Executive briefing','Surface the most important portfolio decisions, the evidence behind them, and the next human-owned action.')+
+    '<section class="panel ai-control"><div><span class="chip '+(active?'pass':'neutral')+'">'+(active?'LIVE AI · VALIDATED':'LOCAL DEMO · NO MODEL CALL')+'</span><h2>'+esc(D.scenarios.find(x=>x.id===s.scenario)?.name||s.scenario)+'</h2><p>Snapshot '+esc(dateFmt(s.asOf,true))+' · Fictional portfolio only</p>'+
+    (active?'<p class="sub">Model: '+esc(active.model)+' · Generated '+esc(timeFmt(active.generatedAt))+'</p>':'')+'</div>'+
+    '<div class="ai-generate"><form id="live-briefing-form"><label for="briefing-access">Live briefing access code</label><div class="ai-form-row"><input id="briefing-access" type="password" required maxlength="256" autocomplete="off" placeholder="Enter access code" '+(!endpoint||pending?'disabled':'')+'><button type="submit" class="primary" '+(!endpoint||pending?'disabled':'')+'>'+(pending?'Generating…':'Generate AI briefing')+'</button></div></form><p class="sub">'+(endpoint?'Only the selected fictional scenario and snapshot identifier are sent to the service. The access code is used only for this request.':'Live generation is not configured. The deterministic demo is ready to explore.')+'</p></div></section>'+
+    '<div id="briefing-status" role="status" aria-live="polite">'+(pending?'<div class="ai-message">Generating and validating a live briefing. The local result remains available.</div>':'')+(briefingState.error?'<div class="error-box" role="alert">'+esc(briefingState.error)+' Showing the local demo.</div>':'')+'</div>'+
+    '<section class="ai-metrics" aria-label="Authoritative portfolio snapshot">'+[['Blocked',s.counts.blocked],['Needs evidence',s.counts.needsEvidence],['Eligible for review',s.counts.eligible],['Passing checks',s.counts.passedChecks+' / '+s.counts.totalChecks]].map(([label,v])=>'<article class="metric"><span class="metric-label">'+label+'</span><span class="metric-value">'+v+'</span></article>').join('')+'</section>'+
+    '<div class="panel-title-row ai-heading"><div><h2>Executive priorities</h2><p>'+ (active?'Model-ranked priorities and interpretations with independently checked signal references.':'Deterministic priority order based on gate severity, downstream dependencies and checkpoint.')+'</p></div></div>'+
+    '<section class="ai-priorities" aria-label="Executive priorities">'+priorities+'</section>'+
+    '<p class="eval-note"><strong>Governance:</strong> Readiness, evidence, metrics, owners and next steps come from the rule engine. AI interpretations may still be inaccurate even when references are valid; verify them before using them. No briefing can change a gate, record a decision, or authorize a release.</p>';
+}
+async function generateBriefing(event){
+  event.preventDefault();
+  const field=document.getElementById('briefing-access'),code=field.value,endpoint=briefingEndpoint();
+  if(!endpoint||!code||briefingState.pending)return;
+  field.value='';
+  const s=B.snapshot(analysis(),E),controller=new AbortController();
+  briefingState.pending=controller;briefingState.error='';briefingState.live=null;render();
+  const timer=setTimeout(()=>controller.abort(),60000);
+  try{
+    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+code},body:JSON.stringify({scenario:s.scenario,snapshotId:s.snapshotId}),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
+    if(!response.ok){
+      const errors={401:'Access code was rejected.',409:'Frontend and Worker snapshots differ. Refresh or redeploy both.',429:'Live briefing limit reached. Try again in a minute.',503:'Live briefing is not configured.'};
+      throw new Error(errors[response.status]||'The live briefing service could not complete the request.');
+    }
+    const data=await response.json();
+    if(data?.mode!=='live'||data.scenario!==s.scenario||data.snapshotId!==s.snapshotId||typeof data.model!=='string'||!data.model||data.model.length>100||typeof data.generatedAt!=='string'||!Number.isFinite(Date.parse(data.generatedAt))||!B.validate(s,data.briefing).valid)throw new Error('The live response failed local validation.');
+    if(briefingState.pending===controller)briefingState.live=data;
+  }catch(error){
+    if(briefingState.pending===controller)briefingState.error=error.name==='AbortError'?'Live generation timed out.':error.message||'Live generation failed.';
+  }finally{
+    clearTimeout(timer);
+    if(briefingState.pending===controller){briefingState.pending=null;if(state.view==='briefing')render();}
+  }
 }
 function graphNode(p){return '<button data-dependency="'+p.id+'" class="graph-node '+p.state+' '+(p.id===state.dependency?'selected':'')+'"><span>'+esc(p.team)+'</span><strong>'+esc(p.short)+'</strong>'+chip(p.state)+'</button>';}
 function dependencies(a){
@@ -129,7 +186,7 @@ function evaluations(a){
   return intro('Evaluation lab','Verify the rules on adversarial and incomplete synthetic inputs.','<button class="primary" data-run-evals>Run evaluation suite</button>')+
   '<section class="panel evaluation-header"><div><span class="chip neutral">DETERMINISTIC VALIDATION</span><h2>'+(pass===results.length?'All guardrail scenarios passed':'Some scenarios need attention')+'</h2><p>These tests exercise the actual dependency and readiness engine. Results are local and reproducible; they are not an LLM accuracy score.</p></div><div class="evaluation-score"><strong>'+pass+' / '+results.length+'</strong><span>scenarios passed</span></div></section>'+
   '<section class="panel"><div class="panel-title-row"><div><h2>Evaluation scenarios</h2><p>Expected behavior versus actual result</p></div><span class="chip '+(pass===results.length?'pass':'fail')+'">'+pass+' passed</span></div><div class="test-list">'+results.map(r=>'<article class="test-card '+(!r.passed?'failed':'')+'"><div class="test-category">'+esc(r.category)+'</div><header><strong>'+esc(r.name)+'</strong>'+chip(r.passed?'pass':'fail',r.passed?'Pass':'Fail')+'</header><p>'+esc(r.expected)+'</p><small class="sub">'+esc(r.observed)+'</small></article>').join('')+'</div></section>'+
-  '<div class="eval-note"><strong>Design boundary:</strong> a model handoff lets an external model choose a bounded recommendation, but it cannot mutate data, bypass the evaluator or authorize launch. The current version uses simulated synthesis and these deterministic guardrails.</div>';
+  '<div class="eval-note"><strong>Design boundary:</strong> a model handoff lets an external model choose a bounded recommendation, but it cannot mutate data, bypass the evaluator or authorize launch. The Executive Briefing optionally calls a model with separate output validation. These tests remain deterministic.</div>';
 }
 function review(a){
   return intro('Review log','Local, human-authored decisions with a scenario-specific evidence trail.',state.reviews.length?'<button class="secondary" data-export>Export JSON</button>':'')+
@@ -138,11 +195,11 @@ function review(a){
 }
 function about(){
   return intro('About Signal to Action','Independent AI-first TPM prototype for a fictional business-platform portfolio.')+
-  '<section class="panel"><div class="about-body"><h2>Why this exists</h2><p>AI can reduce coordination overhead, but the value is in better decisions rather than simply more status reporting. This prototype connects program outcomes, dependency signals, readiness evidence and human judgment into a single operating workflow.</p><h2>What is implemented</h2><ul><li>Five synthetic initiatives with outcome targets, milestone forecasts, capacity and readiness checks.</li><li>Deterministic dependency propagation and conservative handling of missing, stale and conflicting evidence.</li><li>Structured decision briefs with evidence references, permitted options and a human review gate.</li><li>Twelve reproducible evaluation scenarios, a bounded model handoff and a browser-local review log.</li></ul><div class="download-box"><strong>Explore the implementation</strong><p>Source, synthetic fixtures, automated tests, setup and GitHub Pages deployment workflow.</p><a id="bundle-link" class="secondary" href="signal-to-action-tpm.zip" download hidden>Download GitHub-ready source</a><small id="bundle-info" class="sub">For a local checkout, regenerate the bundle with python scripts/bundle.py.</small></div><h2>What is intentionally not implemented</h2><p>This version does not call a live language model, use Pinterest or employer data, integrate with a work tracker, calculate statistical forecast confidence, or execute releases. The simulated analysis is transparent and deterministic. The model handoff exports a bounded prompt and validates a pasted structured candidate from a model you choose, while evaluation remains independent.</p><details><summary>Architecture and governance</summary><p>Structured fixtures provide the source-of-truth inputs; pure rules evaluate freshness, check state and dependency effects. A brief generator derives options from those results. Validation is separate from synthesis. The human reviewer records a rationale and checkpoint, with execution explicitly prohibited.</p></details><details><summary>Design and data provenance</summary><p>Independent portfolio concept by Elly Sheppard, developed with AI-assisted prototyping. All initiatives, teams, people, outcomes and evidence are fictional; the work draws on public descriptions of business-platform and measurement challenges, not private Pinterest or PDI systems.</p></details><details><summary>Next iteration</summary><p>Add an optional server-side model adapter with a structured evidence-linked output contract, independent evaluation, model provenance and a stronger audit service. Measure decision latency, evidence completeness, administrative effort and forecast calibration in a controlled real-world pilot before claiming improvements.</p></details></div></section>';
+  '<section class="panel"><div class="about-body"><h2>Why this exists</h2><p>AI can reduce coordination overhead, but the value is in better decisions rather than simply more status reporting. This prototype connects program outcomes, dependency signals, readiness evidence and human judgment into a single operating workflow.</p><h2>What is implemented</h2><ul><li>Five synthetic initiatives with outcome targets, milestone forecasts, capacity and readiness checks.</li><li>Deterministic dependency propagation and conservative handling of missing, stale and conflicting evidence.</li><li>Structured decision briefs with evidence references, permitted options and a human review gate.</li><li>Twelve reproducible evaluation scenarios, a bounded model handoff and a browser-local review log.</li></ul><div class="download-box"><strong>Explore the implementation</strong><p>Source, synthetic fixtures, automated tests, setup and GitHub Pages deployment workflow.</p><a id="bundle-link" class="secondary" href="signal-to-action-tpm.zip" download hidden>Download GitHub-ready source</a><small id="bundle-info" class="sub">For a local checkout, regenerate the bundle with python scripts/bundle.py.</small></div><h2>What is intentionally not implemented</h2><p>The optional Executive Briefing calls a live language model through a server-side adapter when configured; the local demo remains deterministic. This version does not use Pinterest or employer data, integrate with a work tracker, calculate statistical forecast confidence, or execute releases. The core readiness analysis is transparent and deterministic. The model handoff exports a bounded prompt and validates a pasted structured candidate from a model you choose, while evaluation remains independent.</p><details><summary>Architecture and governance</summary><p>Structured fixtures provide the source-of-truth inputs; pure rules evaluate freshness, check state and dependency effects. A brief generator derives options from those results. Validation is separate from synthesis. The human reviewer records a rationale and checkpoint, with execution explicitly prohibited.</p></details><details><summary>Design and data provenance</summary><p>Independent portfolio concept by Elly Sheppard, developed with AI-assisted prototyping. All initiatives, teams, people, outcomes and evidence are fictional; the work draws on public descriptions of business-platform and measurement challenges, not private Pinterest or PDI systems.</p></details><details><summary>Next iteration</summary><p>Expand the optional server-side model adapter with semantic evaluation and a stronger audit service. Measure decision latency, evidence completeness, administrative effort and forecast calibration in a controlled real-world pilot before claiming improvements.</p></details></div></section>';
 }
 function render(){
   const a=analysis();
-  const renderers={portfolio,dependencies,decision,compare,evaluations,review,about};
+  const renderers={portfolio,briefing:executiveBriefing,dependencies,decision,compare,evaluations,review,about};
   main.innerHTML=renderers[state.view](a);
   document.getElementById('view-crumb').textContent=names[state.view];
   document.getElementById('attention-count').textContent=a.attention.length;
@@ -157,6 +214,8 @@ function render(){
   }
 
   if(state.view==='about' && location.protocol!=='file:'){fetch('signal-to-action-tpm.zip',{method:'HEAD'}).then(r=>{const link=document.getElementById('bundle-link'),info=document.getElementById('bundle-info');if(link&&info&&r.ok&&(r.headers.get('content-type')||'').includes('zip')){link.hidden=false;info.hidden=true;}}).catch(()=>{});}
+  const liveForm=document.getElementById('live-briefing-form');
+  if(liveForm)liveForm.addEventListener('submit',generateBriefing);
   const form=document.getElementById('review-form');
   if(form){
     form.addEventListener('change',e=>{if(e.target.name==='option')form.querySelectorAll('.option').forEach(x=>x.classList.toggle('selected',x.querySelector('input').checked));});
