@@ -350,7 +350,14 @@ async function runLive(page){
  await page.getByRole('button',{name:'Generate AI briefing'}).click();
 }
 test('public briefing is explicitly deterministic, scoped to scenario, and never changes decision log', {timeout:45000},async()=>{
- await session(async page=>{
+await session(async page=>{
+  await page.route('**/briefing-config.js', route =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: "window.SignalBriefingConfig = Object.freeze({endpoint: ''});"
+    })
+  );
+  await page.reload();
   await nav(page,'briefing').click();
   await page.getByRole('heading',{name:'Executive briefing',exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Generate AI briefing'}).isDisabled(),true);
