@@ -14,7 +14,7 @@ jobs:
   test:
     name: Engine and Guardrail Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -27,3 +27,12 @@ jobs:
 
       - name: Run automated tests
         run: npm test
+
+      - name: Install Playwright
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+
+      - name: Install Chromium
+        run: npx --no-install playwright install --with-deps chromium
+
+      - name: Run browser regression tests
+        run: node --test tests/browser.test.cjs
