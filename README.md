@@ -1,5 +1,7 @@
 # Signal to Action
 
+[![Signal to Action CI](https://github.com/ellysheppard9630/signal-to-action-tpm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ellysheppard9630/signal-to-action-tpm/actions/workflows/ci.yml)
+
 An independent, AI-first technical program management concept for a fictional business-platform portfolio. It shows how to move from operational signals to evidence-grounded decisions while retaining human accountability.
 
 **Independent portfolio concept by Elly Sheppard, developed with AI-assisted prototyping.** Not affiliated with Pinterest, PDI, or their internal systems. Every program, owner, metric, date and evidence record is synthetic. Any future real-world use would require domain validation, access controls and an appropriately governed audit service.
