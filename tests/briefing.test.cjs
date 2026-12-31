@@ -44,7 +44,7 @@ test('live request uses canonical context, structured output, bounded tokens and
   calls++;assert.equal(target,'https://api.openai.com/v1/responses');
   assert.equal(init.headers.Authorization,'Bearer fake-key-for-test');
   const body=JSON.parse(init.body);
-  assert.equal(body.store,false);assert.equal(body.model,'gpt-5-mini');assert.equal(body.text.format.strict,true);assert.equal(body.max_output_tokens,1800);
+  assert.equal(body.store,false);assert.equal(body.model,'gpt-6.1-terra');assert.equal(body.text.format.strict,true);assert.equal(body.max_output_tokens,1800);
   assert.deepEqual(JSON.parse(body.input),ready());assert.ok(!init.body.includes(code));
   return modelResponse(B.demo(ready()));
  });
