@@ -12,6 +12,73 @@ An independent, AI-first technical program management concept for a fictional bu
 
 Screenshots from the live application using the fixed, fictional portfolio fixture. All program names, people, metrics and evidence are synthetic.
 
+## Live AI Executive Briefing
+
+Signal to Action combines deterministic portfolio analysis with real-time AI synthesis to surface executive priorities, interpret operational signals, and support evidence-grounded decisions.
+
+The application integrates GPT-6.1 Terra through a deployed Cloudflare Worker while retaining independent control over readiness gates, evidence validation, and human accountability.
+
+### Key capabilities
+
+- Live AI-generated executive briefings
+- Model-ranked portfolio priorities and evidence-linked interpretations
+- Deterministic readiness gates and dependency analysis
+- Side-by-side scenario comparison
+- Independent validation of structured model outputs
+- Secure server-side API integration
+- Authentication and rate limiting
+- Graceful fallback to deterministic analysis
+- Automated guardrail evaluations and browser regression testing
+
+[Explore the Executive Briefing](https://ellysheppard9630.github.io/signal-to-action-tpm/#briefing)
+
+The public demo requires no credentials. Live model generation is access-controlled to prevent unauthorized API consumption. All portfolio data is synthetic.
+
+## AI Architecture
+
+```mermaid
+flowchart TD
+    A["GitHub Pages - Frontend"] --> B["Cloudflare Worker"]
+    B --> C["Deterministic Engine and Synthetic Evidence"]
+    C --> D["GPT-6.1 Terra - OpenAI Responses API"]
+    D --> E["Independent Output Validation"]
+    E --> F{"Valid response?"}
+    F -->|Yes| G["Validated AI Executive Briefing"]
+    F -->|No| H["Deterministic Demo Fallback"]
+    G --> I["Human Review and Decision Ownership"]
+    H --> I
+```
+
+The language model provides advisory synthesis rather than autonomous decision-making. Readiness classifications, source evidence, and permissible next steps are derived independently from the deterministic engine.
+
+Model responses are validated on both the backend and frontend before being displayed.
+
+## Technical Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | HTML5, CSS3, JavaScript |
+| Static hosting | GitHub Pages |
+| Analytical engine | Deterministic JavaScript rules |
+| AI backend | Cloudflare Workers |
+| Language model | OpenAI GPT-6.1 Terra |
+| Model integration | OpenAI Responses API |
+| Output contract | JSON Schema |
+| Unit testing | Node.js Test Runner |
+| Browser testing | Playwright |
+| Continuous integration | GitHub Actions |
+
+### Automated Testing
+
+```bash
+npm test
+node --test tests/briefing.test.cjs
+```
+
+The AI test suite uses mocked provider responses to test authentication, evidence validation, schema constraints, throttling, and error handling without consuming API credits.
+
+[AI integration documentation](docs/AI-EXECUTIVE-BRIEFING.md)
+
 ### Portfolio pulse
 
 ![Portfolio pulse with executive attention, readiness metrics, portfolio table and decision queue](docs/screenshots/portfolio.jpg)
@@ -60,11 +127,24 @@ Data and analysis are intentionally separate.
 - `ARCHITECTURE.md` — design boundaries, evaluation and pilot measurement.
 - `index.html` — entry point for direct static GitHub Pages hosting.
 
-### Model integration boundary
+### AI Governance and Safety
 
-The default mode is **simulated analysis** backed by deterministic rules. No language model, agent runtime, external tracker, or production API is called. The handoff enables optional model-assisted selection of a bounded option without trusting free-form model output. The independent validator allows only a known recommendation ID, a reference set covering the required evidence, and two explicit false safety flags. Validation does not establish that natural-language reasoning is correct, or measure model accuracy. It never commits a recommendation or authorizes release.
+The AI integration is intentionally bounded. The language model can prioritize initiatives and produce executive interpretations, but it cannot override readiness gates, modify the evidence dataset, approve releases, or create human review records.
 
-The review log is browser-local and easily modified or cleared; it is not a tamper-proof, multi-user, or production-grade audit log. Production implementation would need tenant-aware identity, server-side validation and durable versioned evidence.
+| Control | Implementation |
+|---|---|
+| Evidence grounding | Model context is assembled server-side from approved synthetic fixtures. |
+| Structured outputs | A predefined JSON schema constrains model responses. |
+| Independent validation | Unknown evidence references, invalid priorities, duplicate initiatives, and readiness violations are rejected. |
+| Secure credentials | API keys are stored as encrypted Cloudflare Worker secrets. |
+| Access control | Private access code required for live generation. |
+| Rate limiting | Request and generation limits reduce unauthorized consumption. |
+| Failure handling | Invalid or failed model responses revert to the clearly labeled local demo. |
+| Human accountability | All readiness decisions remain human-owned. |
+
+Structural and evidence-reference validation does not guarantee that every model-generated interpretation is factually or semantically correct. Human verification remains necessary.
+
+This is an independent portfolio demonstration, not a production enterprise identity or audit platform.
 
 ## GitHub Pages
 
