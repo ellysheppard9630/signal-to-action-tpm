@@ -59,6 +59,56 @@
     const passed=items.reduce((n,p)=>n+p.checks.filter(c=>c.state==='pass').length,0);
     return {asOf:dataset.asOf,scenario:dataset.scenario,evidenceMap,items,byId,attention,totalChecks:total,passedChecks:passed,blocked:items.filter(p=>p.state==='blocked').length,needsEvidence:items.filter(p=>p.state==='review').length,eligible:items.filter(p=>p.state==='eligible').length};
   }
+  // Read-only explanation of the existing gate; schedule warnings do not change readiness.
+  function riskBreakdown(analysis,id){
+    const p=analysis.byId[id];
+    if(!p)throw Error('Unknown program');
+    const effectForCheck=c=>c.state==='fail'?'blocked':c.state==='pass'?'eligible':'review';
+    const row=(label,state,detail,evidenceIds=[],path=[])=>({label,state,detail,evidenceIds:uniq(evidenceIds),path});
+    const summarize=rows=>rows.some(r=>r.state==='blocked')?'blocked':rows.some(r=>r.state==='review')?'review':rows.some(r=>r.state==='advisory')?'advisory':'eligible';
+    const group=(id,label,rows)=>({id,label,state:summarize(rows),rows});
+    const localRows=program=>program.checks.map(c=>row(c.label,effectForCheck(c),checkLabels[c.state]+': '+c.reason,c.evidenceIds));
+    const capacityRows=program=>{
+      const {available,planned}=program.capacity;
+      const gap=planned-available;
+      const detail=available+' available vs '+planned+' planned person-weeks. '+(gap>0?'Planned effort exceeds capacity; reconcile scope or capacity.':'Planned effort fits the supplied capacity snapshot. Freshness is assessed separately in readiness checks.');
+      return [row('Capacity allocation',gap>0?'review':'eligible',detail,program.checks.filter(c=>c.label.toLowerCase().includes('capacity')).flatMap(c=>c.evidenceIds))];
+    };
+    const scheduleRows=program=>{
+      const {date,forecast}=program.milestone;
+      const detail='Plan '+date+'; forecast '+forecast.join(' to ')+'. ';
+      const rows=[];
+      if(program.schedule.overdue)rows.push(row('Overdue milestone','review',detail+'Milestone is overdue at the synthetic demo date; reconcile the plan.'));
+      if(program.schedule.forecastStartsAfterPlan)rows.push(row('Forecast starts after plan','advisory',detail+'Schedule warning only; does not independently change the readiness gate.'));
+      else if(program.schedule.forecastEndsAfterPlan)rows.push(row('Forecast may end after plan','advisory',detail+'Schedule warning only; does not independently change the readiness gate.'));
+      if(!rows.length)rows.push(row('Milestone timing','eligible',detail+'No modeled schedule warning.'));
+      return rows;
+    };
+    // Trace unresolved upstream drivers without treating duplicate paths as extra risk points.
+    const inherited=[];
+    function trace(depId,path){
+      const dep=analysis.byId[depId],next=[...path,depId];
+      if(path.includes(depId)){inherited.push(row('Circular dependency','review','Circular dependency requires reconciliation.',[],next));return;}
+      if(!dep){inherited.push(row('Unknown dependency','review','Dependency is not in the program registry.',[],next));return;}
+      if(dep.state==='eligible')return;
+      const causes=[...localRows(dep),...capacityRows(dep),...scheduleRows(dep)].filter(r=>r.state==='blocked'||r.state==='review');
+      causes.forEach(r=>inherited.push({...r,path:next}));
+      dep.dependencies.forEach(upstream=>trace(upstream,next));
+    }
+    const dependencies=p.dependencies.map(depId=>{
+      const dep=analysis.byId[depId];
+      const state=dep?.state||'review';
+      return row(dep?.name||'Unknown dependency',state,dep?LABELS[state]+'. Upstream readiness is inherited by this initiative.':'Dependency is not in the program registry.',[],[p.id,depId]);
+    });
+    p.dependencies.forEach(depId=>trace(depId,[p.id]));
+    const groups=[
+      group('evidence','Local readiness evidence',localRows(p)),
+      group('dependencies','Upstream dependencies',dependencies.length?dependencies:[row('No upstream dependencies','eligible','No upstream program dependency in this fixture.')]),
+      group('capacity','Capacity',capacityRows(p)),
+      group('schedule','Schedule',scheduleRows(p))
+    ];
+    return {programId:id,scenario:analysis.scenario,state:p.state,groups,inherited,downstreamIds:[...p.downstreamIds]};
+  }
   function brief(analysis,id){
     const p=analysis.byId[id];if(!p)throw Error('Unknown program');
     const ids=uniq(p.issues.flatMap(i=>i.evidenceIds));
@@ -121,5 +171,5 @@
       run('Valid grounded brief','Decision contract','A permitted recommendation with all required evidence passes validation.',()=>validateCandidate(base,'integration',{mode:'model',recommendation:'hold',autonomousApproval:false,evidenceIds:baseline.evidenceIds,claimsReady:false}).valid)
     ];
   }
-  return {analyze,brief,validateCandidate,recordDecision,evaluations,checkEvidence,LABELS,checkLabels,ageHours};
+  return {analyze,riskBreakdown,brief,validateCandidate,recordDecision,evaluations,checkEvidence,LABELS,checkLabels,ageHours};
 });

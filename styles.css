@@ -20,3 +20,24 @@ dialog{border:1px solid #dbd3da;border-radius:15px;padding:0;max-width:min(530px
 .agent-handoff .hero-actions{margin-top:10px}.candidate-result{border:1px solid #d7e8de;background:#edf7f0;color:#276248;border-radius:9px;padding:12px;margin-top:12px;font-size:13px}.candidate-result.rejected{border-color:#eac4ca;background:#fdf0f2;color:#973943}.candidate-result strong{display:block}.candidate-result p,.candidate-result ul{color:inherit;margin:5px 0 0}
 .outcome-label{margin:0 0 3px;font-size:11px;max-width:140px}.schedule-risk{color:var(--amber);font-weight:650}.download-box{padding:15px;background:#f9f5f7;border:1px solid #e7dbe3;border-radius:10px;margin:18px 0}.download-box strong{display:block}.download-box p{font-size:13px;margin:4px 0 10px}.download-box a:hover{text-decoration:none}
 [hidden]{display:none!important}
+
+/* Explainable initiative risk: use the existing palette and decision-studio rhythm. */
+.risk-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.risk-breakdown .risk-rule{font-size:12px;padding:10px 12px;background:var(--canvas);border:1px solid var(--line);border-radius:8px;margin:8px 0 12px}
+.risk-groups{display:grid;gap:7px}
+.risk-group{border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.risk-group summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;font-size:13px;background:var(--canvas);list-style:none}
+.risk-group summary::-webkit-details-marker{display:none}
+.risk-group summary strong:before{content:'▸';margin-right:7px;color:var(--muted)}
+.risk-group[open] summary strong:before{content:'▾'}
+.risk-breakdown .risk-group ul,.risk-breakdown .risk-inherited ul{margin:0;padding:0;list-style:none}
+.risk-breakdown .risk-driver{padding:11px 12px;margin:0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.risk-driver .check-flex{flex-wrap:wrap;align-items:flex-start;gap:7px}
+.risk-driver p{font-size:12px;margin:6px 0;color:var(--muted)}
+.risk-path{display:block;margin-top:5px;font-size:11px;color:var(--muted)}
+.risk-inherited{margin-top:12px;border:1px solid var(--line);border-radius:9px;padding:11px 12px}
+.risk-inherited h4{font-size:13px;margin:0 0 5px}
+.risk-inherited .risk-driver{padding-left:0;padding-right:0}
+.risk-impact{margin:12px 0 8px;font-size:13px}
+.risk-impact p{font-size:12px}
+@media(max-width:480px){.risk-group summary{flex-wrap:wrap}.risk-heading .chip{max-width:100%}}
