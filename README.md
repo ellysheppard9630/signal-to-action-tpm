@@ -4,7 +4,29 @@ An independent, AI-first technical program management concept for a fictional bu
 
 **Independent portfolio concept by Elly Sheppard, developed with AI-assisted prototyping.** Not affiliated with Pinterest, PDI, or their internal systems. Every program, owner, metric, date and evidence record is synthetic. Any future real-world use would require domain validation, access controls and an appropriately governed audit service.
 
-**[Launch the interactive demo](https://ellysheppard9630.github.io/signal-to-action-tpm/)** (available after GitHub Pages is enabled).
+**[Launch the interactive demo](https://ellysheppard9630.github.io/signal-to-action-tpm/)** — no account or installation required.
+
+## Screenshots
+
+Screenshots from the live application using the fixed, fictional portfolio fixture. All program names, people, metrics and evidence are synthetic.
+
+### Portfolio pulse
+
+![Portfolio pulse with executive attention, readiness metrics, portfolio table and decision queue](docs/screenshots/portfolio.jpg)
+
+*Identify high-priority delivery risks, understand initiative readiness, and move from portfolio signals into review.*
+
+### Dependency map
+
+![Measurement dependency chain showing two blocked downstream initiatives and the evidence requirement](docs/screenshots/dependencies.jpg)
+
+*Trace an upstream quality gate into affected initiatives, inspect required checks and identify accountable owners.*
+
+### Decision studio
+
+![Evidence-linked decision brief and human review options, including the disabled advancement option](docs/screenshots/decision-studio.jpg)
+
+*Review a simulated recommendation, source evidence and the human decision gate before recording a local decision.*
 
 ## Run locally
 
