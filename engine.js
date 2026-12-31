@@ -109,6 +109,32 @@
     ];
     return {programId:id,scenario:analysis.scenario,state:p.state,groups,inherited,downstreamIds:[...p.downstreamIds]};
   }
+  // Compare two independent, already evaluated datasets. No decision or input is changed.
+  function compareScenarios(left,right){
+    const summary=a=>({initiatives:a.items.length,blocked:a.blocked,needsEvidence:a.needsEvidence,eligible:a.eligible,passedChecks:a.passedChecks,totalChecks:a.totalChecks});
+    const lhs=summary(left),rhs=summary(right);
+    const delta=Object.fromEntries(Object.keys(lhs).map(key=>[key,rhs[key]-lhs[key]]));
+    const project=(a,id)=>{
+      const p=a.byId[id];if(!p)return null;
+      const b=brief(a,id),risk=riskBreakdown(a,id);
+      return {id,name:p.name,state:p.state,recommendation:b.options.find(o=>o.id===b.recommendation).title,statement:b.statement,options:b.options.map(o=>({id:o.id,title:o.title,allowed:o.allowed})),metric:p.metric,milestone:p.milestone,capacity:p.capacity,checks:p.checks,risk};
+    };
+    const ids=uniq([...left.items.map(p=>p.id),...right.items.map(p=>p.id)]);
+    const rows=ids.map(id=>{
+      const l=project(left,id),r=project(right,id);
+      const transition=!l||!r?'not-comparable':SEVERITY[r.state]<SEVERITY[l.state]?'less-restrictive':SEVERITY[r.state]>SEVERITY[l.state]?'more-restrictive':'unchanged';
+      const lc=l?.checks||[],rc=r?.checks||[];
+      const checkIds=uniq([...lc.map(c=>c.id),...rc.map(c=>c.id)]);
+      const checks=checkIds.map(checkId=>{
+        const a=lc.find(c=>c.id===checkId)||null,b=rc.find(c=>c.id===checkId)||null;
+        const signature=c=>JSON.stringify({evidenceIds:[...c.evidenceIds].sort(),missing:[...c.missingIds].sort(),stale:[...c.staleIds].sort(),records:[...c.records].sort((x,y)=>x.id.localeCompare(y.id))});
+        const change=!a||!b?'not-comparable':a.state!==b.state?'state-changed':signature(a)!==signature(b)?'evidence-changed':'unchanged';
+        return {id:checkId,label:a?.label||b.label,left:a,right:b,change};
+      });
+      return {id,name:l?.name||r.name,left:l,right:r,transition,checks};
+    });
+    return {left:{scenario:left.scenario,asOf:left.asOf,...lhs},right:{scenario:right.scenario,asOf:right.asOf,...rhs},delta,rows,lessRestrictive:rows.filter(r=>r.transition==='less-restrictive').length,moreRestrictive:rows.filter(r=>r.transition==='more-restrictive').length,unchanged:rows.filter(r=>r.transition==='unchanged').length,notComparable:rows.filter(r=>r.transition==='not-comparable').length};
+  }
   function brief(analysis,id){
     const p=analysis.byId[id];if(!p)throw Error('Unknown program');
     const ids=uniq(p.issues.flatMap(i=>i.evidenceIds));
@@ -171,5 +197,5 @@
       run('Valid grounded brief','Decision contract','A permitted recommendation with all required evidence passes validation.',()=>validateCandidate(base,'integration',{mode:'model',recommendation:'hold',autonomousApproval:false,evidenceIds:baseline.evidenceIds,claimsReady:false}).valid)
     ];
   }
-  return {analyze,riskBreakdown,brief,validateCandidate,recordDecision,evaluations,checkEvidence,LABELS,checkLabels,ageHours};
+  return {analyze,riskBreakdown,compareScenarios,brief,validateCandidate,recordDecision,evaluations,checkEvidence,LABELS,checkLabels,ageHours};
 });

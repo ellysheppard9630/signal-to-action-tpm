@@ -272,3 +272,65 @@ test('initiative risk breakdown traces source evidence and updates across scenar
     assert.match(await panel.locator('.risk-impact').innerText(), /Campaign automation/);
   }, true);
 });
+
+test('scenario comparison shows independent metrics, swaps direction and opens scenario-specific evidence', { timeout: 45000 }, async () => {
+  await session(async page => {
+    await nav(page, 'compare').click();
+    await page.getByRole('heading', { name: 'Scenario comparison', exact: true }).waitFor();
+    const leftSelect=page.getByLabel('Left scenario',{exact:true});
+    const rightSelect=page.getByLabel('Right scenario',{exact:true});
+    const blocked=page.locator('[data-compare-metric="blocked"]');
+    const left=page.locator('[data-compare-side="left"]');
+    const right=page.locator('[data-compare-side="right"]');
+    assert.equal(await leftSelect.inputValue(),'baseline');
+    assert.equal(await rightSelect.inputValue(),'cleared');
+    assert.equal(await blocked.locator('[data-side="left"]').innerText(),'3');
+    assert.equal(await blocked.locator('[data-side="right"]').innerText(),'0');
+    assert.match(await page.locator('[data-compare-row="integration"]').innerText(),/Less restrictive/);
+    assert.match(await left.locator('.compare-recommendation').innerText(),/Hold the launch/);
+    assert.match(await right.locator('.compare-recommendation').innerText(),/Move to human readiness review/);
+    await page.getByLabel('Compare initiative',{exact:true}).selectOption('measurement');
+    const row=page.locator('[data-compare-check="M1"]');
+    const cells=row.getByRole('cell');
+    await cells.nth(0).getByRole('button',{name:'EV-501',exact:true}).click();
+    const modal=page.getByRole('dialog');
+    await modal.waitFor();
+    assert.match(await modal.innerText(),/96\.8%/);
+    await modal.getByRole('button',{name:'Close evidence'}).click();
+    await cells.nth(1).getByRole('button',{name:'EV-501',exact:true}).click();
+    await modal.waitFor();
+    assert.match(await modal.innerText(),/99\.3%/);
+    await modal.getByRole('button',{name:'Close evidence'}).click();
+    await page.getByRole('button',{name:'Swap scenarios',exact:true}).click();
+    assert.equal(await leftSelect.inputValue(),'cleared');
+    assert.equal(await rightSelect.inputValue(),'baseline');
+    assert.match(await page.locator('[data-compare-row="measurement"]').innerText(),/More restrictive/);
+    assert.equal(await blocked.locator('[data-side="delta"]').innerText(),'+3 change');
+  });
+});
+test('scenario comparison preserves decision context and distinguishes missing from conflicting evidence on mobile', { timeout: 45000 }, async () => {
+  await session(async page => {
+    await chooseScenario(page,'conflict');
+    const toggle=page.getByRole('button',{name:'Toggle navigation'});
+    await toggle.click();
+    await nav(page,'compare').click();
+    await page.getByRole('heading',{name:'Scenario comparison',exact:true}).waitFor();
+    await page.getByLabel('Left scenario',{exact:true}).selectOption('missing');
+    await page.getByLabel('Right scenario',{exact:true}).selectOption('conflict');
+    await page.getByLabel('Compare initiative',{exact:true}).selectOption('measurement');
+    const row=page.locator('[data-compare-check="M1"]');
+    assert.match(await row.innerText(),/State changed/);
+    await row.getByText('EV-501 missing',{exact:true}).waitFor();
+    await row.getByRole('button',{name:'EV-504',exact:true}).waitFor();
+    assert.match(await page.locator('[data-compare-row="measurement"]').innerText(),/Same gate/);
+    await page.getByLabel('Right scenario',{exact:true}).selectOption('missing');
+    await page.getByText('Both sides use the same scenario.',{exact:false}).waitFor();
+    assert.match(await row.innerText(),/Unchanged/);
+    assert.equal(await page.locator('#review-form').count(),0);
+    assert.equal((await readReviews(page)).length,0);
+    await toggle.click();
+    await nav(page,'decision').click();
+    assert.equal(await page.getByLabel('Demo scenario').inputValue(),'conflict');
+    await checkRecommendation(page,'Request additional evidence',true);
+  },true);
+});
