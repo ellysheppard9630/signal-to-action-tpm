@@ -240,3 +240,35 @@ test('evaluation lab runs its full guardrail suite on a mobile viewport', { time
     await page.getByText('No decisions recorded yet', { exact: true }).waitFor();
   }, true);
 });
+
+test('initiative risk breakdown traces source evidence and updates across scenarios', { timeout: 45000 }, async () => {
+  await session(async page => {
+    await openDecision(page);
+    const panel = page.getByRole('region', { name: 'Initiative risk breakdown' });
+    const evidence = panel.locator('[data-risk-group="evidence"]');
+    const dependencies = panel.locator('[data-risk-group="dependencies"]');
+    const schedule = panel.locator('[data-risk-group="schedule"]');
+    const inherited = panel.locator('.risk-inherited');
+    await panel.waitFor();
+    assert.match(await evidence.innerText(), /Stale/);
+    assert.match(await dependencies.innerText(), /Blocks gate/);
+    assert.match(await inherited.innerText(), /Attribution reconciliation/);
+    await inherited.getByRole('button', { name: 'EV-501', exact: true }).click();
+    const modal = page.getByRole('dialog');
+    assert.match(await modal.innerText(), /96\.8%/);
+    await modal.getByRole('button', { name: 'Close evidence' }).click();
+    await chooseScenario(page, 'missing');
+    await inherited.getByText('EV-501 missing', { exact: true }).waitFor();
+    await checkRecommendation(page, 'Request additional evidence', true);
+    await chooseScenario(page, 'conflict');
+    assert.match(await inherited.innerText(), /Conflicting/);
+    await inherited.getByRole('button', { name: 'EV-504', exact: true }).waitFor();
+    await chooseScenario(page, 'cleared');
+    assert.equal(await inherited.count(), 0);
+    assert.match(await schedule.innerText(), /Schedule warning/);
+    await checkRecommendation(page, 'Move to human readiness review', false);
+    await page.getByRole('button', { name: 'Measurement', exact: true }).click();
+    assert.match(await panel.locator('.risk-impact').innerText(), /Advertiser tools integration/);
+    assert.match(await panel.locator('.risk-impact').innerText(), /Campaign automation/);
+  }, true);
+});
