@@ -6,7 +6,7 @@
 <meta name="description" content="Signal to Action — an independent demonstration of evidence-led, human-governed technical program management.">
 <title>Signal to Action | Evidence-led TPM</title>
 <link rel="stylesheet" href="styles.css">
-<script defer src="data.js"></script><script defer src="engine.js"></script><script defer src="app.js"></script>
+<script defer src="data.js"></script><script defer src="engine.js"></script><script defer src="briefing.js"></script><script defer src="briefing-config.js"></script><script defer src="app.js"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -21,6 +21,7 @@
     </div>
     <nav aria-label="Main navigation">
       <button class="nav-button active" data-view="portfolio"><span aria-hidden="true">▦</span>Portfolio</button>
+      <button class="nav-button" data-view="briefing"><span aria-hidden="true">✦</span>Executive briefing</button>
       <button class="nav-button" data-view="dependencies"><span aria-hidden="true">⌘</span>Dependencies</button>
       <button class="nav-button" data-view="decision"><span aria-hidden="true">◇</span>Decision studio<span id="attention-count" class="nav-count">3</span></button>
       <button class="nav-button" data-view="compare"><span aria-hidden="true">⇄</span>Compare scenarios</button>
@@ -28,8 +29,8 @@
       <button class="nav-button" data-view="review"><span aria-hidden="true">≡</span>Review log</button>
     </nav>
     <div class="sidebar-footer">
-      <div class="mode-label"><span class="mode-dot"></span> Simulated analysis</div>
-      <p>Deterministic rules, evidence-linked recommendations and human review.</p>
+      <div class="mode-label"><span class="mode-dot"></span> Evidence-led analysis</div>
+      <p>Deterministic gates, optional AI briefing and human review.</p>
       <button class="sidebar-link" data-view="about">About this prototype</button>
       <div class="credit"><span class="credit-avatar">ES</span><div><strong>Elly Sheppard</strong><small>Independent portfolio concept</small></div></div>
     </div>
